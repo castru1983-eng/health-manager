@@ -472,10 +472,72 @@
 
                 <!-- Tab content 1: Quick Search database -->
                 <div class="tab-pane active-pane" id="pane-quick">
-                    <div class="search-box-container">
-                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                        <input type="text" id="food-search-input" placeholder="搜尋常用食物，例如: 地瓜, 茶葉蛋, 香蕉..." class="form-control">
+                    <div class="quick-db-toolbar">
+                        <div class="search-box-container" style="flex: 1; margin-bottom: 0;">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="food-search-input" placeholder="搜尋常用食物，例如: 地瓜, 茶葉蛋, 香蕉..." class="form-control">
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-new-db-food">
+                            <i class="fa-solid fa-plus"></i> 新增食物庫
+                        </button>
                     </div>
+
+                    <!-- Inline Food Database Editor (Add / Edit) -->
+                    <form class="food-db-editor hidden" id="food-db-editor-form">
+                        <div class="food-db-editor-header">
+                            <span id="db-editor-title"><i class="fa-solid fa-pen-to-square text-primary"></i> 新增常見食物</span>
+                            <button type="button" class="btn btn-muted btn-sm" id="btn-cancel-db-edit">取消</button>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="db-food-name" class="form-label-sm">食物名稱 <span class="required">*</span></label>
+                                <input type="text" id="db-food-name" class="form-control-sm" placeholder="例如：無糖豆漿" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="db-food-category" class="form-label-sm">分類</label>
+                                <select id="db-food-category" class="form-control-sm">
+                                    <option value="蛋白質">蛋白質</option>
+                                    <option value="澱粉類">澱粉類</option>
+                                    <option value="蔬菜類">蔬菜類</option>
+                                    <option value="水果類">水果類</option>
+                                    <option value="乳品類">乳品類</option>
+                                    <option value="油脂類">油脂類</option>
+                                    <option value="飲料類">飲料類</option>
+                                    <option value="複合餐點">複合餐點</option>
+                                    <option value="自訂">自訂</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row-2" style="margin-top: 8px;">
+                            <div class="form-group">
+                                <label for="db-food-kcal" class="form-label-sm">熱量 (kcal) <span class="required">*</span></label>
+                                <input type="number" id="db-food-kcal" class="form-control-sm" min="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="db-food-weight" class="form-label-sm">重量 (g)</label>
+                                <input type="number" id="db-food-weight" class="form-control-sm" min="1" value="100">
+                            </div>
+                        </div>
+                        <div class="form-macros-row" style="margin-top: 8px;">
+                            <div class="form-group">
+                                <label for="db-food-carb" class="form-label-sm">碳水 (g)</label>
+                                <input type="number" id="db-food-carb" class="form-control-sm" min="0" step="0.1" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="db-food-protein" class="form-label-sm">蛋白 (g)</label>
+                                <input type="number" id="db-food-protein" class="form-control-sm" min="0" step="0.1" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="db-food-fat" class="form-label-sm">脂肪 (g)</label>
+                                <input type="number" id="db-food-fat" class="form-control-sm" min="0" step="0.1" value="0">
+                            </div>
+                        </div>
+                        <div class="form-actions" style="margin-top: 10px;">
+                            <button type="submit" class="btn btn-primary btn-sm" id="btn-save-db-food">
+                                <i class="fa-solid fa-check"></i> 儲存至食物庫
+                            </button>
+                        </div>
+                    </form>
                     
                     <div class="food-quick-list" id="quick-food-items">
                         <!-- Quick food items will be inserted by JS -->
@@ -522,6 +584,13 @@
                                 <label for="food-fat-input" class="form-label font-fat-title">脂肪 (g)</label>
                                 <input type="number" id="food-fat-input" placeholder="0" class="form-control" min="0" step="0.1">
                             </div>
+                        </div>
+
+                        <div class="form-checkbox-row">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="save-custom-to-db" checked>
+                                <span>同時儲存到「常見食物庫」方便下次使用</span>
+                            </label>
                         </div>
 
                         <div class="form-actions">

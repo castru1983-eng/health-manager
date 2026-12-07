@@ -1536,6 +1536,76 @@ body.dark-mode .burn-stat-card.highlight {
     color: var(--primary-color);
 }
 
+/* --- Editable Quick Food Database --- */
+.quick-db-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.food-db-editor {
+    padding: 14px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--primary-color);
+    background: rgba(16, 185, 129, 0.06);
+}
+
+.food-db-editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.quick-food-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.db-icon-btn {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.78rem;
+    transition: all 0.2s ease;
+}
+
+.db-edit-btn:hover {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.db-del-btn:hover {
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+.form-checkbox-row {
+    margin-top: 8px;
+    margin-bottom: 4px;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
 @media (max-width: 960px) {
     .burn-reminder-bar {
         grid-template-columns: 1fr;

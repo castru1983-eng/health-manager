@@ -3,19 +3,22 @@
    Features: LocalStorage Sync, UI Updates, AI Scanner Sim, Canvas Chart
    ========================================== */
 
-// --- 1. Food Database (Mock Database for Quick Log) ---
-const FOOD_DATABASE = [
-    { name: "地瓜", kcal: 124, weight: 100, carb: 28.5, protein: 1.5, fat: 0.2, category: "澱粉類" },
-    { name: "茶葉蛋", kcal: 75, weight: 50, carb: 1.0, protein: 7.0, fat: 5.0, category: "蛋白質" },
-    { name: "即食雞胸肉", kcal: 135, weight: 110, carb: 1.5, protein: 24.0, fat: 2.0, category: "蛋白質" },
-    { name: "香蕉", kcal: 90, weight: 100, carb: 23.0, protein: 1.1, fat: 0.3, category: "水果類" },
-    { name: "低脂鮮乳", kcal: 120, weight: 240, carb: 12.0, protein: 8.0, fat: 4.0, category: "乳品類" },
-    { name: "滷排骨便當", kcal: 750, weight: 450, carb: 95.0, protein: 28.0, fat: 26.0, category: "複合餐點" },
-    { name: "無糖綠茶", kcal: 0, weight: 500, carb: 0.0, protein: 0.0, fat: 0.0, category: "飲料類" },
-    { name: "綜合堅果", kcal: 160, weight: 25, carb: 6.0, protein: 5.0, fat: 14.0, category: "油脂類" },
-    { name: "煎鮭魚排", kcal: 280, weight: 150, carb: 0.0, protein: 30.0, fat: 16.0, category: "蛋白質" },
-    { name: "燕麥片", kcal: 145, weight: 40, carb: 26.0, protein: 5.0, fat: 2.5, category: "澱粉類" }
+// --- 1. Food Database (Editable & Persisted in LocalStorage) ---
+const DEFAULT_FOOD_DATABASE = [
+    { id: "db-1", name: "地瓜", kcal: 124, weight: 100, carb: 28.5, protein: 1.5, fat: 0.2, category: "澱粉類" },
+    { id: "db-2", name: "茶葉蛋", kcal: 75, weight: 50, carb: 1.0, protein: 7.0, fat: 5.0, category: "蛋白質" },
+    { id: "db-3", name: "即食雞胸肉", kcal: 135, weight: 110, carb: 1.5, protein: 24.0, fat: 2.0, category: "蛋白質" },
+    { id: "db-4", name: "香蕉", kcal: 90, weight: 100, carb: 23.0, protein: 1.1, fat: 0.3, category: "水果類" },
+    { id: "db-5", name: "低脂鮮乳", kcal: 120, weight: 240, carb: 12.0, protein: 8.0, fat: 4.0, category: "乳品類" },
+    { id: "db-6", name: "滷排骨便當", kcal: 750, weight: 450, carb: 95.0, protein: 28.0, fat: 26.0, category: "複合餐點" },
+    { id: "db-7", name: "無糖綠茶", kcal: 0, weight: 500, carb: 0.0, protein: 0.0, fat: 0.0, category: "飲料類" },
+    { id: "db-8", name: "綜合堅果", kcal: 160, weight: 25, carb: 6.0, protein: 5.0, fat: 14.0, category: "油脂類" },
+    { id: "db-9", name: "煎鮭魚排", kcal: 280, weight: 150, carb: 0.0, protein: 30.0, fat: 16.0, category: "蛋白質" },
+    { id: "db-10", name: "燕麥片", kcal: 145, weight: 40, carb: 26.0, protein: 5.0, fat: 2.5, category: "澱粉類" }
 ];
+
+let foodDatabase = [];
+let editingDbFoodId = null;
 
 // Default target goals (updated dynamically from userProfile)
 const TARGETS = {
@@ -68,6 +71,7 @@ const CIRCLE_CIRCUMFERENCE = 464.96; // 2 * PI * 74
 // --- 2. Initialize App ---
 document.addEventListener("DOMContentLoaded", () => {
     loadProfileFromStorage();
+    loadFoodDatabase();
     loadReminderSettings();
     initDate();
     loadStateFromStorage();
@@ -320,19 +324,59 @@ function setupEventListeners() {
         paneQuick.classList.remove("active-pane");
     });
 
-    // Food Quick Search Filter
+    // Food Quick Search Filter & Editable Food DB
     const searchInput = document.getElementById("food-search-input");
     searchInput.addEventListener("input", (e) => {
         filterQuickFoods(e.target.value);
+    });
+
+    const dbEditorForm = document.getElementById("food-db-editor-form");
+    document.getElementById("btn-new-db-food").addEventListener("click", () => {
+        openFoodDbEditor(null);
+    });
+    document.getElementById("btn-cancel-db-edit").addEventListener("click", () => {
+        dbEditorForm.classList.add("hidden");
+        editingDbFoodId = null;
+    });
+    dbEditorForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const itemData = {
+            name: document.getElementById("db-food-name").value.trim(),
+            category: document.getElementById("db-food-category").value,
+            kcal: parseInt(document.getElementById("db-food-kcal").value, 10) || 0,
+            weight: parseInt(document.getElementById("db-food-weight").value, 10) || 100,
+            carb: parseFloat(document.getElementById("db-food-carb").value) || 0,
+            protein: parseFloat(document.getElementById("db-food-protein").value) || 0,
+            fat: parseFloat(document.getElementById("db-food-fat").value) || 0
+        };
+        if (!itemData.name) return;
+
+        if (editingDbFoodId) {
+            const idx = foodDatabase.findIndex(f => f.id === editingDbFoodId);
+            if (idx >= 0) {
+                foodDatabase[idx] = { ...foodDatabase[idx], ...itemData };
+                triggerToast(`已更新食物庫：${itemData.name}`);
+            }
+        } else {
+            foodDatabase.unshift({
+                id: "db-" + Date.now() + Math.random().toString(36).substr(2, 4),
+                ...itemData
+            });
+            triggerToast(`已新增到食物庫：${itemData.name}`);
+        }
+        saveFoodDatabase();
+        dbEditorForm.classList.add("hidden");
+        editingDbFoodId = null;
+        filterQuickFoods(searchInput.value);
     });
 
     // Custom Food Form Submission
     document.getElementById("custom-food-form").addEventListener("submit", (e) => {
         e.preventDefault();
         
-        const name = document.getElementById("food-name-input").value;
-        const kcal = parseInt(document.getElementById("food-kcal-input").value) || 0;
-        const weight = parseInt(document.getElementById("food-weight-input").value) || 100;
+        const name = document.getElementById("food-name-input").value.trim();
+        const kcal = parseInt(document.getElementById("food-kcal-input").value, 10) || 0;
+        const weight = parseInt(document.getElementById("food-weight-input").value, 10) || 100;
         const category = document.getElementById("meal-type-select").value;
         
         const carb = parseFloat(document.getElementById("food-carb-input").value) || 0;
@@ -340,6 +384,20 @@ function setupEventListeners() {
         const fat = parseFloat(document.getElementById("food-fat-input").value) || 0;
 
         addFoodItem(category, { name, kcal, weight, carb, protein, fat });
+
+        if (document.getElementById("save-custom-to-db").checked && name) {
+            foodDatabase.unshift({
+                id: "db-" + Date.now() + Math.random().toString(36).substr(2, 4),
+                name,
+                kcal,
+                weight,
+                carb,
+                protein,
+                fat,
+                category: "自訂"
+            });
+            saveFoodDatabase();
+        }
         closeModal();
     });
 
@@ -976,17 +1034,73 @@ function updateUI() {
     }
 }
 
+function loadFoodDatabase() {
+    const stored = localStorage.getItem("bitebalance_food_db");
+    if (stored) {
+        try {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed)) {
+                foodDatabase = parsed.map((item, i) => ({
+                    ...item,
+                    id: item.id || `db-migrated-${i}`
+                }));
+                return;
+            }
+        } catch (e) {
+            // fallback to defaults
+        }
+    }
+    foodDatabase = DEFAULT_FOOD_DATABASE.map(item => ({ ...item }));
+}
+
+function saveFoodDatabase() {
+    localStorage.setItem("bitebalance_food_db", JSON.stringify(foodDatabase));
+}
+
+function openFoodDbEditor(foodItem) {
+    const form = document.getElementById("food-db-editor-form");
+    const titleEl = document.getElementById("db-editor-title");
+    if (foodItem) {
+        editingDbFoodId = foodItem.id;
+        titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-primary"></i> 編輯常見食物`;
+        document.getElementById("db-food-name").value = foodItem.name;
+        document.getElementById("db-food-category").value = foodItem.category || "自訂";
+        document.getElementById("db-food-kcal").value = foodItem.kcal;
+        document.getElementById("db-food-weight").value = foodItem.weight || 100;
+        document.getElementById("db-food-carb").value = foodItem.carb || 0;
+        document.getElementById("db-food-protein").value = foodItem.protein || 0;
+        document.getElementById("db-food-fat").value = foodItem.fat || 0;
+    } else {
+        editingDbFoodId = null;
+        titleEl.innerHTML = `<i class="fa-solid fa-plus text-primary"></i> 新增常見食物`;
+        form.reset();
+        document.getElementById("db-food-weight").value = 100;
+        document.getElementById("db-food-carb").value = 0;
+        document.getElementById("db-food-protein").value = 0;
+        document.getElementById("db-food-fat").value = 0;
+    }
+    form.classList.remove("hidden");
+    document.getElementById("db-food-name").focus();
+}
+
+function deleteDbFoodItem(foodId) {
+    foodDatabase = foodDatabase.filter(item => item.id !== foodId);
+    saveFoodDatabase();
+    filterQuickFoods(document.getElementById("food-search-input").value);
+    triggerToast("已從食物庫移除");
+}
+
 // Quick log list filtering
 function filterQuickFoods(query) {
     const listContainer = document.getElementById("quick-food-items");
     listContainer.innerHTML = "";
     
-    const filtered = FOOD_DATABASE.filter(item => 
+    const filtered = foodDatabase.filter(item => 
         item.name.toLowerCase().includes(query.toLowerCase())
     );
 
     if (filtered.length === 0) {
-        listContainer.innerHTML = `<div class="empty-meal-text">找不到「${query}」相關食物</div>`;
+        listContainer.innerHTML = `<div class="empty-meal-text">找不到「${query}」相關食物，可點擊上方「新增食物庫」自行建立</div>`;
         return;
     }
 
@@ -998,12 +1112,28 @@ function filterQuickFoods(query) {
                 <span class="quick-food-name">${food.name}</span>
                 <span class="quick-food-desc">${food.category} | ${food.weight}g | 碳 ${food.carb}g / 蛋 ${food.protein}g / 脂 ${food.fat}g</span>
             </div>
-            <div class="quick-food-kcal">
-                <span>${food.kcal} kcal</span>
+            <div class="quick-food-actions">
+                <span class="quick-food-kcal">${food.kcal} kcal</span>
+                <button type="button" class="db-icon-btn db-edit-btn" title="編輯食物">
+                    <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" class="db-icon-btn db-del-btn" title="刪除食物">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
                 <i class="fa-solid fa-circle-plus text-primary"></i>
             </div>
         `;
         
+        card.querySelector(".db-edit-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            openFoodDbEditor(food);
+        });
+
+        card.querySelector(".db-del-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteDbFoodItem(food.id);
+        });
+
         card.addEventListener("click", () => {
             addFoodItem(appState.activeQuickAddCategory, food);
             document.getElementById("manual-log-modal").classList.add("hidden");
