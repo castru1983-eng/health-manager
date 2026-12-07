@@ -1490,6 +1490,58 @@ body.dark-mode .burn-stat-card.highlight {
     align-items: start;
 }
 
+.burn-reminder-bar {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.burn-goal-group,
+.burn-notify-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.burn-goal-input-row,
+.burn-notify-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.burn-goal-input-row input {
+    width: 110px;
+}
+
+.burn-remaining-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: var(--radius-full);
+    background: var(--secondary-light);
+    color: var(--secondary-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.burn-remaining-badge.achieved {
+    background: var(--primary-light);
+    color: var(--primary-color);
+}
+
+@media (max-width: 960px) {
+    .burn-reminder-bar {
+        grid-template-columns: 1fr;
+    }
+}
+
 .burn-form {
     background: rgba(0, 0, 0, 0.02);
     border: 1px solid var(--border-color);

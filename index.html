@@ -179,6 +179,31 @@
                 </div>
             </div>
 
+            <!-- Burn Goal & Interval Reminder Bar -->
+            <div class="burn-reminder-bar">
+                <div class="burn-goal-group">
+                    <label for="burn-goal-input" class="form-label-sm">今日目標消耗 (kcal)</label>
+                    <div class="burn-goal-input-row">
+                        <input type="number" id="burn-goal-input" class="form-control-sm" value="2000" min="100" step="50">
+                        <span class="burn-remaining-badge" id="burn-remaining-badge">還剩 <strong>460</strong> kcal 要努力</span>
+                    </div>
+                </div>
+                <div class="burn-notify-group">
+                    <label for="reminder-interval" class="form-label-sm"><i class="fa-regular fa-bell text-primary"></i> 定時提醒（需開啟通知權限）</label>
+                    <div class="burn-notify-controls">
+                        <select id="reminder-interval" class="form-control-sm">
+                            <option value="0">關閉提醒</option>
+                            <option value="30">每 30 分鐘</option>
+                            <option value="60">每 1 小時</option>
+                            <option value="120">每 2 小時</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-test-reminder">
+                            <i class="fa-solid fa-bell"></i> 測試通知
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="burn-log-grid">
                 <!-- Quick Exercise Calculator -->
                 <form class="burn-form" id="exercise-log-form">

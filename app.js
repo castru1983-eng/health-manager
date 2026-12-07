@@ -37,6 +37,12 @@ let userProfile = { ...DEFAULT_PROFILE };
 let selectedDateObj = new Date();
 selectedDateObj.setHours(0, 0, 0, 0);
 
+let reminderSettings = {
+    burnGoal: 2000,
+    intervalMinutes: 0
+};
+let reminderTimerId = null;
+
 // Global App State
 let appState = {
     currentDate: "",
@@ -62,6 +68,7 @@ const CIRCLE_CIRCUMFERENCE = 464.96; // 2 * PI * 74
 // --- 2. Initialize App ---
 document.addEventListener("DOMContentLoaded", () => {
     loadProfileFromStorage();
+    loadReminderSettings();
     initDate();
     loadStateFromStorage();
     checkUrlBurnSync();
@@ -69,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderWaterCups();
     updateExercisePreview();
     updateUI();
+    startReminderTimer();
     drawTrendChart();
     registerServiceWorker();
 });
@@ -181,6 +189,47 @@ function setupEventListeners() {
     });
     document.getElementById("btn-close-iphone-guide").addEventListener("click", () => {
         iphoneGuideModal.classList.add("hidden");
+    });
+
+    // Burn Goal & Interval Reminder Controls
+    const burnGoalInput = document.getElementById("burn-goal-input");
+    const reminderSelect = document.getElementById("reminder-interval");
+    burnGoalInput.value = reminderSettings.burnGoal;
+    reminderSelect.value = String(reminderSettings.intervalMinutes);
+
+    burnGoalInput.addEventListener("input", () => {
+        const val = parseInt(burnGoalInput.value, 10);
+        if (val > 0) {
+            reminderSettings.burnGoal = val;
+            saveReminderSettings();
+            updateUI();
+        }
+    });
+
+    reminderSelect.addEventListener("change", async () => {
+        const mins = parseInt(reminderSelect.value, 10) || 0;
+        if (mins > 0) {
+            const granted = await requestNotificationPermission();
+            if (!granted) {
+                reminderSelect.value = "0";
+                reminderSettings.intervalMinutes = 0;
+                saveReminderSettings();
+                return;
+            }
+            triggerToast(`已開啟每 ${mins} 分鐘燃脂提醒（App 開啟時生效）`);
+        } else {
+            triggerToast("已關閉定時提醒");
+        }
+        reminderSettings.intervalMinutes = mins;
+        saveReminderSettings();
+        startReminderTimer();
+    });
+
+    document.getElementById("btn-test-reminder").addEventListener("click", async () => {
+        const granted = await requestNotificationPermission();
+        if (granted) {
+            sendBurnReminderNotification();
+        }
     });
 
     // Exercise Burn Calculator Controls
@@ -489,6 +538,86 @@ function saveProfileToStorage() {
     TARGETS.calories = calculateTargetCalories(userProfile);
 }
 
+function loadReminderSettings() {
+    const stored = localStorage.getItem("bitebalance_reminder");
+    if (stored) {
+        try {
+            reminderSettings = { ...reminderSettings, ...JSON.parse(stored) };
+        } catch (e) {
+            // keep defaults
+        }
+    }
+}
+
+function saveReminderSettings() {
+    localStorage.setItem("bitebalance_reminder", JSON.stringify(reminderSettings));
+}
+
+async function requestNotificationPermission() {
+    if (!("Notification" in window)) {
+        triggerToast("此瀏覽器不支援系統通知");
+        return false;
+    }
+    if (Notification.permission === "granted") return true;
+    if (Notification.permission === "denied") {
+        triggerToast("通知權限已被封鎖，請到瀏覽器設定開啟");
+        return false;
+    }
+    const result = await Notification.requestPermission();
+    if (result !== "granted") {
+        triggerToast("未允許通知權限");
+        return false;
+    }
+    return true;
+}
+
+function startReminderTimer() {
+    if (reminderTimerId) {
+        clearInterval(reminderTimerId);
+        reminderTimerId = null;
+    }
+    if (reminderSettings.intervalMinutes > 0) {
+        reminderTimerId = setInterval(() => {
+            sendBurnReminderNotification();
+        }, reminderSettings.intervalMinutes * 60 * 1000);
+    }
+}
+
+function getBurnSummary() {
+    const bmr = Math.round(calculateBMR(userProfile));
+    const activeBurn = (appState.burns || []).reduce((sum, item) => sum + (item.kcal || 0), 0);
+    const totalBurned = bmr + activeBurn;
+    const goal = reminderSettings.burnGoal || 2000;
+    const remaining = Math.max(0, goal - totalBurned);
+    return { bmr, activeBurn, totalBurned, goal, remaining };
+}
+
+async function sendBurnReminderNotification() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const { bmr, activeBurn, totalBurned, goal, remaining } = getBurnSummary();
+    const title = "BiteBalance 每日消耗提醒";
+    const body = remaining > 0
+        ? `目標 ${goal} kcal，已消耗 ${totalBurned} kcal（BMR ${bmr} + 運動 ${activeBurn}），還剩 ${remaining} kcal 要努力！`
+        : `恭喜！已達成今日 ${goal} kcal 消耗目標（總消耗 ${totalBurned} kcal）！`;
+
+    try {
+        if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            if (reg && reg.showNotification) {
+                await reg.showNotification(title, {
+                    body,
+                    icon: "icon-192.png",
+                    tag: "bitebalance-burn-reminder"
+                });
+                return;
+            }
+        }
+        new Notification(title, { body, icon: "icon-192.png" });
+    } catch (e) {
+        triggerToast(body);
+    }
+}
+
 function updateProfilePreview() {
     const tempProfile = {
         gender: document.getElementById("profile-gender").value,
@@ -791,6 +920,17 @@ function updateUI() {
     document.getElementById("bmr-val").textContent = bmr;
     document.getElementById("active-burn-val").textContent = activeBurn;
     document.getElementById("daily-total-burn-val").textContent = totalBurned;
+
+    const burnGoal = reminderSettings.burnGoal || 2000;
+    const burnRemaining = Math.max(0, burnGoal - totalBurned);
+    const badgeEl = document.getElementById("burn-remaining-badge");
+    if (burnRemaining > 0) {
+        badgeEl.className = "burn-remaining-badge";
+        badgeEl.innerHTML = `還剩 <strong>${burnRemaining}</strong> kcal 要努力`;
+    } else {
+        badgeEl.className = "burn-remaining-badge achieved";
+        badgeEl.innerHTML = `已達成目標！(超額 +${totalBurned - burnGoal} kcal)`;
+    }
 
     const genderLabel = userProfile.gender === "female" ? "女" : "男";
     document.getElementById("profile-summary-text").textContent =
