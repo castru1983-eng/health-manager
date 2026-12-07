@@ -453,6 +453,10 @@ function calculateTDEE(profile) {
     return Math.round(calculateBMR(profile) * profile.activity);
 }
 
+function calculateTargetCalories(profile) {
+    return Math.round(profile.weight * 35);
+}
+
 function calculateWaterGoal(profile) {
     const min = Math.round(profile.weight * 30);
     const max = Math.round(profile.weight * 35);
@@ -477,12 +481,12 @@ function loadProfileFromStorage() {
             userProfile = { ...DEFAULT_PROFILE };
         }
     }
-    TARGETS.calories = calculateTDEE(userProfile);
+    TARGETS.calories = calculateTargetCalories(userProfile);
 }
 
 function saveProfileToStorage() {
     localStorage.setItem("bitebalance_profile", JSON.stringify(userProfile));
-    TARGETS.calories = calculateTDEE(userProfile);
+    TARGETS.calories = calculateTargetCalories(userProfile);
 }
 
 function updateProfilePreview() {
@@ -494,7 +498,7 @@ function updateProfilePreview() {
         activity: parseFloat(document.getElementById("profile-activity").value) || 1.375
     };
     document.getElementById("preview-bmr").textContent = `${Math.round(calculateBMR(tempProfile))} kcal`;
-    document.getElementById("preview-tdee").textContent = `${calculateTDEE(tempProfile)} kcal`;
+    document.getElementById("preview-tdee").textContent = `${calculateTargetCalories(tempProfile)} kcal`;
     const waterGoal = calculateWaterGoal(tempProfile);
     document.getElementById("preview-water").textContent = `${waterGoal.min}–${waterGoal.max} ml`;
 }
@@ -790,7 +794,7 @@ function updateUI() {
 
     const genderLabel = userProfile.gender === "female" ? "女" : "男";
     document.getElementById("profile-summary-text").textContent =
-        `${genderLabel} · ${userProfile.age}歲 · ${userProfile.height}cm · ${userProfile.weight}kg（每日參考 TDEE ${TARGETS.calories} kcal）`;
+        `${genderLabel} · ${userProfile.age}歲 · ${userProfile.height}cm · ${userProfile.weight}kg（每日目標熱量 ${TARGETS.calories} kcal）`;
 
     const netValEl = document.getElementById("net-calories-val");
     const netStatusEl = document.getElementById("net-calories-status");
@@ -966,7 +970,7 @@ function drawTrendChart() {
     
     // Data (Mock calories for Mon-Sun)
     const data = [1950, 2200, 1850, 1920, 1780, 2100, 1650];
-    const target = 2000;
+    const target = TARGETS.calories;
     const days = ["一", "二", "三", "四", "五", "六", "日"];
     
     // Layout parameters
@@ -1049,7 +1053,7 @@ function drawTrendChart() {
     ctx.font = "bold 9px Outfit, sans-serif";
     ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.5)" : "rgba(0, 0, 0, 0.5)";
     ctx.textAlign = "left";
-    ctx.fillText("目標 2000 kcal", paddingLeft + 4, targetY - 10);
+    ctx.fillText(`目標 ${TARGETS.calories} kcal`, paddingLeft + 4, targetY - 10);
 }
 
 // Helper to draw rounded corners on canvas bars
