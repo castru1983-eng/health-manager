@@ -453,6 +453,21 @@ function calculateTDEE(profile) {
     return Math.round(calculateBMR(profile) * profile.activity);
 }
 
+function calculateWaterGoal(profile) {
+    const min = Math.round(profile.weight * 30);
+    const max = Math.round(profile.weight * 35);
+    const factorMap = {
+        "1.2": 30,
+        "1.375": 32,
+        "1.55": 34,
+        "1.725": 35
+    };
+    const factor = factorMap[String(profile.activity)] || 33;
+    const target = Math.round(profile.weight * factor);
+    const cups = Math.max(6, Math.min(16, Math.ceil(target / 250)));
+    return { min, max, target, cups };
+}
+
 function loadProfileFromStorage() {
     const stored = localStorage.getItem("bitebalance_profile");
     if (stored) {
@@ -480,6 +495,8 @@ function updateProfilePreview() {
     };
     document.getElementById("preview-bmr").textContent = `${Math.round(calculateBMR(tempProfile))} kcal`;
     document.getElementById("preview-tdee").textContent = `${calculateTDEE(tempProfile)} kcal`;
+    const waterGoal = calculateWaterGoal(tempProfile);
+    document.getElementById("preview-water").textContent = `${waterGoal.min}–${waterGoal.max} ml`;
 }
 
 function updateExercisePreview() {
@@ -749,7 +766,14 @@ function updateUI() {
     document.getElementById("fat-progress").style.width = `${fatPercent}%`;
 
     // 4. Update Water tracker amounts
+    const waterGoal = calculateWaterGoal(userProfile);
     document.getElementById("water-val").textContent = appState.water;
+    document.getElementById("water-target").textContent = waterGoal.target;
+    document.getElementById("water-range").textContent = `(建議 ${waterGoal.min}–${waterGoal.max} ml)`;
+    const currentCupCount = document.querySelectorAll("#water-cups-container .cup-icon").length;
+    if (currentCupCount !== waterGoal.cups) {
+        renderWaterCups();
+    }
     updateWaterCupVisuals();
 
     // 5. Update Daily Calorie Burn & Net Balance
@@ -845,16 +869,18 @@ function filterQuickFoods(query) {
     });
 }
 
-// Render initial water cups icons
+// Render initial water cups icons based on body weight goal
 function renderWaterCups() {
     const container = document.getElementById("water-cups-container");
     container.innerHTML = "";
-    
-    // 8 cups total, each representing 250ml (total 2000ml goal)
-    for (let i = 1; i <= 8; i++) {
+    const { cups } = calculateWaterGoal(userProfile);
+
+    // Each cup represents 250ml
+    for (let i = 1; i <= cups; i++) {
         const cup = document.createElement("i");
         cup.className = "fa-solid fa-glass-water cup-icon";
         cup.dataset.cupNum = i;
+        cup.title = `${i * 250} ml`;
         cup.addEventListener("click", () => {
             setWaterCups(i);
         });
@@ -864,7 +890,8 @@ function renderWaterCups() {
 
 function setWaterCups(count) {
     const cupVolume = 250; // ml per cup
-    appState.water = count * cupVolume;
+    const nextWater = count * cupVolume;
+    appState.water = appState.water === nextWater ? (count - 1) * cupVolume : nextWater;
     saveStateToStorage();
     updateUI();
 }

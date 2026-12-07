@@ -132,7 +132,7 @@
                     <div class="water-tracker">
                         <div class="water-header">
                             <span><i class="fa-solid fa-droplet text-blue"></i> 水分攝取</span>
-                            <span class="water-amount"><span id="water-val">0</span> / 2000 ml</span>
+                            <span class="water-amount"><span id="water-val">0</span> / <span id="water-target">2145</span> ml <small class="muted" id="water-range">(建議 1950–2275 ml)</small></span>
                         </div>
                         <div class="water-cups" id="water-cups-container">
                             <!-- JS will generate water cup icons -->
@@ -558,6 +558,10 @@
                         <div class="preview-item">
                             <span>預估每日總消耗 (TDEE)</span>
                             <strong id="preview-tdee" class="text-primary">2118 kcal</strong>
+                        </div>
+                        <div class="preview-item">
+                            <span>每日基礎水量 (30-35ml/kg)</span>
+                            <strong id="preview-water" class="text-blue">1950–2275 ml</strong>
                         </div>
                     </div>
                     <div class="form-actions">

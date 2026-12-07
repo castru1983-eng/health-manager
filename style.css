@@ -1548,7 +1548,7 @@ body.dark-mode .burn-item {
 
 .profile-preview-box {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 12px;
     padding: 14px;
     border-radius: var(--radius-md);
@@ -1631,6 +1631,9 @@ body.dark-mode .profile-preview-box {
         grid-template-columns: 1fr;
     }
     .form-row-2 {
+        grid-template-columns: 1fr;
+    }
+    .profile-preview-box {
         grid-template-columns: 1fr;
     }
     .header-pill-btn span {
