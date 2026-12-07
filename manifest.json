@@ -1,0 +1,24 @@
+{
+  "name": "BiteBalance 每日熱量攝取與消耗",
+  "short_name": "BiteBalance",
+  "description": "每日餐點熱量記錄與卡路里消耗追蹤，支援 iPhone 主畫面安裝",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

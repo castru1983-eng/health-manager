@@ -1,0 +1,5 @@
+.agent/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

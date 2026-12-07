@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="BiteBalance - 每日餐點量測與卡路里消耗追蹤，支援 iPhone 加入主畫面使用">
+    <meta name="theme-color" content="#10b981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BiteBalance">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>BiteBalance | 每日熱量攝取與消耗追蹤</title>
+    <!-- Google Fonts: Outfit for titles, Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for premium icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="light-mode">
+    <!-- Background glowing blobs for premium aesthetic -->
+    <div class="glow-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo">
+                <i class="fa-solid fa-apple-whole brand-icon"></i>
+                <span class="brand-name">BiteBalance</span>
+            </div>
+            
+            <div class="date-selector">
+                <button class="date-btn" id="prev-day"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="current-date" id="display-date">今天, 6月4日</div>
+                <button class="date-btn" id="next-day"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+
+            <div class="header-actions">
+                <button class="header-pill-btn" id="btn-open-profile" title="設定身體數值與 BMR">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span>身體數值</span>
+                </button>
+                <button class="header-pill-btn" id="btn-open-iphone-guide" title="iPhone 安裝與捷徑同步說明">
+                    <i class="fa-brands fa-apple"></i>
+                    <span>iPhone 安裝</span>
+                </button>
+                <button class="theme-toggle" id="theme-btn" title="切換深淺模式">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- Dashboard Section: Calories Ring & Macros -->
+        <section class="dashboard-section card glass">
+            <div class="dashboard-grid">
+                <!-- Calorie Ring Chart -->
+                <div class="calorie-progress-container">
+                    <div class="progress-ring-box">
+                        <svg class="progress-ring" width="180" height="180">
+                            <circle class="progress-ring__circle-bg" stroke="var(--border-color)" stroke-width="12" fill="transparent" r="74" cx="90" cy="90"/>
+                            <circle class="progress-ring__circle" id="calorie-progress-bar" stroke="url(#active-gradient)" stroke-width="12" fill="transparent" r="74" cx="90" cy="90" stroke-linecap="round"/>
+                            <!-- Gradient Definition -->
+                            <defs>
+                                <linearGradient id="active-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="var(--primary-color)" />
+                                    <stop offset="100%" stop-color="var(--secondary-color)" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="calorie-label">
+                            <span class="number" id="consumed-calories">0</span>
+                            <span class="unit">kcal 已攝取</span>
+                            <span class="target-lbl">目標 <span id="target-calories">2000</span></span>
+                        </div>
+                    </div>
+                    <div class="calorie-quick-stats">
+                        <div class="stat-item">
+                            <span class="stat-val text-primary" id="remaining-calories">2000</span>
+                            <span class="stat-lbl">剩餘熱量</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="stat-item">
+                            <span class="stat-val text-secondary" id="total-burned">0</span>
+                            <span class="stat-lbl">今日總消耗</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Macros Breakdown Progress Bars -->
+                <div class="macros-container">
+                    <h3 class="section-title-sm">三大營養素每日比例</h3>
+                    
+                    <div class="macro-bar-group">
+                        <div class="macro-info">
+                            <span class="macro-name"><i class="fa-solid fa-bread-slice macro-icon carb"></i>碳水化合物 (Carbs)</span>
+                            <span class="macro-values"><span id="carb-val">0</span>g / <span class="muted">250g</span></span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill carb" id="carb-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="macro-bar-group">
+                        <div class="macro-info">
+                            <span class="macro-name"><i class="fa-solid fa-egg macro-icon protein"></i>蛋白質 (Protein)</span>
+                            <span class="macro-values"><span id="protein-val">0</span>g / <span class="muted">100g</span></span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill protein" id="protein-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="macro-bar-group">
+                        <div class="macro-info">
+                            <span class="macro-name"><i class="fa-solid fa-cheese macro-icon fat"></i>脂肪 (Fat)</span>
+                            <span class="macro-values"><span id="fat-val">0</span>g / <span class="muted">65g</span></span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill fat" id="fat-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Water tracker widget inside dashboard -->
+                    <div class="water-tracker">
+                        <div class="water-header">
+                            <span><i class="fa-solid fa-droplet text-blue"></i> 水分攝取</span>
+                            <span class="water-amount"><span id="water-val">0</span> / 2000 ml</span>
+                        </div>
+                        <div class="water-cups" id="water-cups-container">
+                            <!-- JS will generate water cup icons -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daily Calorie Burn Section -->
+        <section class="burn-section card glass">
+            <div class="burn-header">
+                <div class="burn-title-group">
+                    <h2 class="panel-title"><i class="fa-solid fa-fire-flame-curved text-secondary"></i> 今日消耗卡路里</h2>
+                    <span class="burn-subtitle" id="profile-summary-text">基礎代謝 (BMR) 依身體數值計算</span>
+                </div>
+                <div class="burn-header-actions">
+                    <button class="btn btn-secondary btn-sm" id="btn-edit-bmr-inline">
+                        <i class="fa-solid fa-sliders"></i> 調整身體數值
+                    </button>
+                </div>
+            </div>
+
+            <div class="burn-stats-grid">
+                <div class="burn-stat-card">
+                    <span class="burn-stat-label">基礎代謝 (BMR)</span>
+                    <span class="burn-stat-value"><span id="bmr-val">1540</span> <small>kcal</small></span>
+                    <span class="burn-stat-hint">靜息維持生命消耗</span>
+                </div>
+                <div class="burn-stat-card">
+                    <span class="burn-stat-label">活動與運動消耗</span>
+                    <span class="burn-stat-value text-secondary"><span id="active-burn-val">0</span> <small>kcal</small></span>
+                    <span class="burn-stat-hint">日常活動 + 運動紀錄</span>
+                </div>
+                <div class="burn-stat-card highlight">
+                    <span class="burn-stat-label">今日總消耗</span>
+                    <span class="burn-stat-value text-secondary"><span id="daily-total-burn-val">1540</span> <small>kcal</small></span>
+                    <span class="burn-stat-hint">BMR + 活動消耗</span>
+                </div>
+                <div class="burn-stat-card">
+                    <span class="burn-stat-label">熱量淨平衡 (攝取 - 消耗)</span>
+                    <span class="burn-stat-value" id="net-calories-val">0 <small>kcal</small></span>
+                    <span class="burn-stat-hint" id="net-calories-status">尚未記錄飲食</span>
+                </div>
+            </div>
+
+            <div class="burn-log-grid">
+                <!-- Quick Exercise Calculator -->
+                <form class="burn-form" id="exercise-log-form">
+                    <div class="burn-form-row">
+                        <div class="form-group">
+                            <label for="exercise-type" class="form-label-sm">運動 / 活動類型</label>
+                            <select id="exercise-type" class="form-control-sm">
+                                <option value="3.5">快走 / 散步 (3.5 MET)</option>
+                                <option value="7.0">慢跑 (7.0 MET)</option>
+                                <option value="6.0">騎單車 (6.0 MET)</option>
+                                <option value="5.0">重量訓練 (5.0 MET)</option>
+                                <option value="6.5">游泳 (6.5 MET)</option>
+                                <option value="10.0">跳繩 / HIIT (10.0 MET)</option>
+                                <option value="2.5">瑜珈 / 伸展 (2.5 MET)</option>
+                                <option value="8.0">爬樓梯 (8.0 MET)</option>
+                                <option value="custom">直接輸入消耗熱量 (如 Apple 健康)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="exercise-duration-group">
+                            <label for="exercise-duration" class="form-label-sm">時間 (分鐘)</label>
+                            <input type="number" id="exercise-duration" class="form-control-sm" value="30" min="1" max="600">
+                        </div>
+                        <div class="form-group hidden" id="exercise-custom-kcal-group">
+                            <label for="exercise-custom-kcal" class="form-label-sm">消耗熱量 (kcal)</label>
+                            <input type="number" id="exercise-custom-kcal" class="form-control-sm" placeholder="例如 350" min="1">
+                        </div>
+                        <div class="form-group burn-submit-group">
+                            <label class="form-label-sm" id="exercise-preview-lbl">預估消耗: 114 kcal</label>
+                            <button type="submit" class="btn btn-primary btn-sm" id="btn-add-exercise">
+                                <i class="fa-solid fa-plus"></i> 記錄消耗
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Today's Exercise List -->
+                <div class="burn-items-list" id="burn-items-list">
+                    <div class="empty-meal-text">尚無運動或額外消耗紀錄</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Content Grid -->
+        <div class="main-layout-grid">
+            <!-- Left Panel: Meal Timeline & Records -->
+            <div class="left-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">今日餐點紀錄</h2>
+                    <button class="btn btn-secondary btn-sm" id="btn-open-manual-log">
+                        <i class="fa-solid fa-plus"></i> 手動記錄食物
+                    </button>
+                </div>
+
+                <div class="meal-timeline">
+                    <!-- Breakfast Card -->
+                    <div class="meal-card card glass" id="meal-breakfast">
+                        <div class="meal-card-header">
+                            <div class="meal-title-group">
+                                <span class="meal-tag tag-breakfast"><i class="fa-solid fa-mug-saucer"></i> 早餐</span>
+                                <span class="meal-time">08:00 AM</span>
+                            </div>
+                            <span class="meal-calories"><span class="kcal-num">0</span> kcal</span>
+                        </div>
+                        <div class="meal-items" id="breakfast-items">
+                            <div class="empty-meal-text">尚無記錄，點擊新增或使用右側 AI 辨識</div>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-quick-add" onclick="openQuickAdd('breakfast')">
+                                <i class="fa-solid fa-circle-plus"></i> 快速新增食物
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lunch Card -->
+                    <div class="meal-card card glass" id="meal-lunch">
+                        <div class="meal-card-header">
+                            <div class="meal-title-group">
+                                <span class="meal-tag tag-lunch"><i class="fa-solid fa-bowl-food"></i> 午餐</span>
+                                <span class="meal-time">12:30 PM</span>
+                            </div>
+                            <span class="meal-calories"><span class="kcal-num">0</span> kcal</span>
+                        </div>
+                        <div class="meal-items" id="lunch-items">
+                            <div class="empty-meal-text">尚無記錄，點擊新增或使用右側 AI 辨識</div>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-quick-add" onclick="openQuickAdd('lunch')">
+                                <i class="fa-solid fa-circle-plus"></i> 快速新增食物
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dinner Card -->
+                    <div class="meal-card card glass" id="meal-dinner">
+                        <div class="meal-card-header">
+                            <div class="meal-title-group">
+                                <span class="meal-tag tag-dinner"><i class="fa-solid fa-utensils"></i> 晚餐</span>
+                                <span class="meal-time">06:30 PM</span>
+                            </div>
+                            <span class="meal-calories"><span class="kcal-num">0</span> kcal</span>
+                        </div>
+                        <div class="meal-items" id="dinner-items">
+                            <div class="empty-meal-text">尚無記錄，點擊新增或使用右側 AI 辨識</div>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-quick-add" onclick="openQuickAdd('dinner')">
+                                <i class="fa-solid fa-circle-plus"></i> 快速新增食物
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Snack Card -->
+                    <div class="meal-card card glass" id="meal-snack">
+                        <div class="meal-card-header">
+                            <div class="meal-title-group">
+                                <span class="meal-tag tag-snack"><i class="fa-solid fa-cookie-bite"></i> 點心 / 其他</span>
+                                <span class="meal-time">隨時</span>
+                            </div>
+                            <span class="meal-calories"><span class="kcal-num">0</span> kcal</span>
+                        </div>
+                        <div class="meal-items" id="snack-items">
+                            <div class="empty-meal-text">尚無記錄，點擊新增或使用右側 AI 辨識</div>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-quick-add" onclick="openQuickAdd('snack')">
+                                <i class="fa-solid fa-circle-plus"></i> 快速新增食物
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: AI Scanner & Trend Analytics -->
+            <div class="right-panel">
+                <!-- AI Scan Simulator Widget -->
+                <div class="scanner-widget card glass">
+                    <div class="widget-header">
+                        <h2 class="widget-title"><i class="fa-solid fa-expand text-primary"></i> AI 拍照辨識餐點</h2>
+                        <span class="badge badge-accent">AI 量測</span>
+                    </div>
+                    
+                    <p class="widget-desc">上傳您的餐點照片，由 AI 自動估算份量、分析食材組成及精確計算卡路里。</p>
+
+                    <!-- Camera Mock Window -->
+                    <div class="camera-viewport-container">
+                        <div class="camera-viewport" id="camera-viewport">
+                            <img src="healthy_meal.png" alt="Healthy Meal Scan" class="meal-sample-img" id="scan-img">
+                            
+                            <!-- Scanner Overlay elements -->
+                            <div class="scan-overlay" id="scan-overlay">
+                                <div class="scan-line"></div>
+                                <div class="scan-target-box"></div>
+                                <div class="scan-dots">
+                                    <div class="dot dot-1" style="top:30%; left:45%"></div>
+                                    <div class="dot dot-2" style="top:55%; left:35%"></div>
+                                    <div class="dot dot-3" style="top:48%; left:65%"></div>
+                                </div>
+                                <div class="scan-status-text" id="scan-status-lbl">準備掃描餐點...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scan Details & Results Area -->
+                    <div class="scan-controls">
+                        <button class="btn btn-primary" id="btn-start-scan" style="flex: 1.2;">
+                            <i class="fa-solid fa-camera"></i> 模擬拍照
+                        </button>
+                        <button class="btn btn-secondary" id="btn-upload-trigger" style="flex: 1;">
+                            <i class="fa-solid fa-upload"></i> 上傳照片
+                        </button>
+                        <input type="file" id="image-upload" accept="image/*" class="hidden">
+                    </div>
+
+                    <!-- AI Analysis Results Dashboard -->
+                    <div class="analysis-results-box hidden" id="analysis-results">
+                        <h4 class="analysis-title"><i class="fa-solid fa-circle-check text-success"></i> AI 辨識分析結果</h4>
+                        
+                        <div class="detected-food-card">
+                            <div class="food-main-info">
+                                <span class="food-name">特製酪梨烤雞胸肉沙拉</span>
+                                <span class="food-weight">估計重量: ~420g</span>
+                            </div>
+                            <div class="food-macros-chips">
+                                <span class="chip font-carb">碳水 35g</span>
+                                <span class="chip font-protein">蛋白 32g</span>
+                                <span class="chip font-fat">脂肪 18g</span>
+                            </div>
+                            <p class="composition-details">
+                                <span class="comp-item">🥑 熟酪梨: 80g (128 kcal)</span>
+                                <span class="comp-item">🍗 烤雞胸肉: 120g (198 kcal)</span>
+                                <span class="comp-item">🍠 烤地瓜塊: 100g (86 kcal)</span>
+                                <span class="comp-item">🥗 綜合生菜與番茄: 120g (20 kcal)</span>
+                            </p>
+                            <div class="total-calories-banner">
+                                <span>估算總熱量：</span>
+                                <span class="kcal-display">432 kcal</span>
+                            </div>
+                        </div>
+
+                        <!-- Adjust portion size before adding -->
+                        <div class="portion-adjuster" style="margin-bottom: 16px; background: rgba(0,0,0,0.02); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-top: -8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 8px;">
+                                <span><i class="fa-solid fa-sliders text-primary"></i> 估算數值微調 (可手動調整)</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="form-group" style="margin-bottom: 0; gap: 4px;">
+                                    <label for="adjust-weight" class="form-label-sm" style="font-size: 0.75rem;">重量 (g)</label>
+                                    <input type="number" id="adjust-weight" class="form-control-sm" style="padding: 6px 10px;" min="1">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0; gap: 4px;">
+                                    <label for="adjust-kcal" class="form-label-sm" style="font-size: 0.75rem;">熱量 (kcal)</label>
+                                    <input type="number" id="adjust-kcal" class="form-control-sm" style="padding: 6px 10px;" min="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Choose Meal Type to Log -->
+                        <div class="log-action-group">
+                            <label for="scan-meal-type" class="form-label-sm">記錄至今日餐點：</label>
+                            <div class="select-log-row">
+                                <select id="scan-meal-type" class="form-control-sm">
+                                    <option value="breakfast">早餐</option>
+                                    <option value="lunch" selected>午餐</option>
+                                    <option value="dinner">晚餐</option>
+                                    <option value="snack">點心 / 其他</option>
+                                </select>
+                                <button class="btn btn-success" id="btn-confirm-scan-log">
+                                    <i class="fa-solid fa-check"></i> 確認加入
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History Trend Analytics -->
+                <div class="trend-widget card glass">
+                    <div class="widget-header">
+                        <h2 class="widget-title"><i class="fa-solid fa-chart-line text-secondary"></i> 本週熱量變化趨勢</h2>
+                    </div>
+                    <div class="chart-canvas-container">
+                        <canvas id="weeklyTrendChart" width="300" height="150"></canvas>
+                    </div>
+                    <div class="trend-summary">
+                        <span class="summary-text">本週平均每日攝取：<strong>1,820 kcal</strong></span>
+                        <span class="summary-text text-success">符合減脂目標進度 (-350 kcal)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Manual Food Logging Modal -->
+    <div class="modal-overlay hidden" id="manual-log-modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-title-text"><i class="fa-solid fa-circle-plus text-primary"></i> 記錄餐點食物</h3>
+                <button class="close-btn" id="btn-close-modal">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Tabs: Quick Selection vs Custom Inputs -->
+                <div class="modal-tabs">
+                    <button class="tab-btn active" id="tab-quick">常見食物庫</button>
+                    <button class="tab-btn" id="tab-custom">自訂食物輸入</button>
+                </div>
+
+                <!-- Tab content 1: Quick Search database -->
+                <div class="tab-pane active-pane" id="pane-quick">
+                    <div class="search-box-container">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="food-search-input" placeholder="搜尋常用食物，例如: 地瓜, 茶葉蛋, 香蕉..." class="form-control">
+                    </div>
+                    
+                    <div class="food-quick-list" id="quick-food-items">
+                        <!-- Quick food items will be inserted by JS -->
+                    </div>
+                </div>
+
+                <!-- Tab content 2: Custom fields -->
+                <div class="tab-pane" id="pane-custom">
+                    <form id="custom-food-form">
+                        <div class="form-group">
+                            <label for="food-name-input" class="form-label">食物名稱 <span class="required">*</span></label>
+                            <input type="text" id="food-name-input" placeholder="請輸入食物名稱，例如：香煎牛排" class="form-control" required>
+                        </div>
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="food-kcal-input" class="form-label">熱量 (kcal) <span class="required">*</span></label>
+                                <input type="number" id="food-kcal-input" placeholder="kcal" class="form-control" min="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="food-weight-input" class="form-label">重量 (g)</label>
+                                <input type="number" id="food-weight-input" placeholder="100g" class="form-control" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="meal-type-select" class="form-label">餐別</label>
+                                <select id="meal-type-select" class="form-control">
+                                    <option value="breakfast">早餐</option>
+                                    <option value="lunch" selected>午餐</option>
+                                    <option value="dinner">晚餐</option>
+                                    <option value="snack">點心 / 其他</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-macros-row">
+                            <div class="form-group">
+                                <label for="food-carb-input" class="form-label font-carb-title">碳水 (g)</label>
+                                <input type="number" id="food-carb-input" placeholder="0" class="form-control" min="0" step="0.1">
+                            </div>
+                            <div class="form-group">
+                                <label for="food-protein-input" class="form-label font-protein-title">蛋白 (g)</label>
+                                <input type="number" id="food-protein-input" placeholder="0" class="form-control" min="0" step="0.1">
+                            </div>
+                            <div class="form-group">
+                                <label for="food-fat-input" class="form-label font-fat-title">脂肪 (g)</label>
+                                <input type="number" id="food-fat-input" placeholder="0" class="form-control" min="0" step="0.1">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-muted" id="btn-cancel-custom">取消</button>
+                            <button type="submit" class="btn btn-primary" id="btn-submit-custom">加入餐點紀錄</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile / BMR Calculator Modal -->
+    <div class="modal-overlay hidden" id="profile-modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fa-solid fa-user-gear text-primary"></i> 個人身體數值與消耗計算</h3>
+                <button class="close-btn" id="btn-close-profile">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="profile-form">
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label for="profile-gender" class="form-label">性別</label>
+                            <select id="profile-gender" class="form-control">
+                                <option value="male">男性</option>
+                                <option value="female">女性</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="profile-age" class="form-label">年齡</label>
+                            <input type="number" id="profile-age" class="form-control" min="10" max="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profile-weight" class="form-label">體重 (kg)</label>
+                            <input type="number" id="profile-weight" class="form-control" min="25" max="250" step="0.1" required>
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="profile-height" class="form-label">身高 (cm)</label>
+                            <input type="number" id="profile-height" class="form-control" min="100" max="230" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profile-activity" class="form-label">日常活動量</label>
+                            <select id="profile-activity" class="form-control">
+                                <option value="1.2">久坐少動 (辦公室工作)</option>
+                                <option value="1.375">輕度活動 (每週運動 1-3 天)</option>
+                                <option value="1.55">中度活動 (每週運動 3-5 天)</option>
+                                <option value="1.725">高度活動 (每週運動 6-7 天)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="profile-preview-box">
+                        <div class="preview-item">
+                            <span>基礎代謝 (BMR)</span>
+                            <strong id="preview-bmr">1540 kcal</strong>
+                        </div>
+                        <div class="preview-item">
+                            <span>預估每日總消耗 (TDEE)</span>
+                            <strong id="preview-tdee" class="text-primary">2118 kcal</strong>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-muted" id="btn-cancel-profile">取消</button>
+                        <button type="submit" class="btn btn-primary">儲存並套用目標</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- iPhone PWA & Shortcuts Sync Guide Modal -->
+    <div class="modal-overlay hidden" id="iphone-guide-modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fa-brands fa-apple text-primary"></i> 在 iPhone 上當作 App 使用</h3>
+                <button class="close-btn" id="btn-close-iphone-guide">&times;</button>
+            </div>
+            <div class="modal-body iphone-guide-body">
+                <div class="guide-step">
+                    <h4>1. 加入 iPhone 主畫面（免安裝 App Store）</h4>
+                    <p>將此網頁部署到免費靜態空間（如 GitHub Pages / Netlify / Cloudflare Pages）或區網伺服器後，用 iPhone 的 <strong>Safari</strong> 打開，點擊底部「分享 <i class="fa-solid fa-arrow-up-from-bracket"></i>」→ 選擇「<strong>加入主畫面</strong>」，即可像原生 App 一樣全螢幕開啟。</p>
+                </div>
+                <div class="guide-step">
+                    <h4>2. 用 iPhone「捷徑」自動同步 Apple 健康消耗</h4>
+                    <p>Safari 網頁無法直接讀取 Apple HealthKit，但可用 iPhone 內建「捷徑」自動化：</p>
+                    <ol class="guide-list">
+                        <li>打開 iPhone「捷徑」App → 新增捷徑。</li>
+                        <li>加入動作「尋找健康樣本」（類型選「活動能量」，日期為「今天」），計算總和。</li>
+                        <li>加入動作「打開 URL」，網址填寫：<br><code class="guide-code" id="shortcut-url-example">你的網址/?burned=總和</code></li>
+                    </ol>
+                    <p class="guide-note">開啟該網址時，BiteBalance 會自動將今天的「Apple 健康活動消耗」寫入紀錄！</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Background music/sound feedback context if wanted in future, adding nice micro-details -->
+    <footer class="app-footer">
+        <p>&copy; 2026 BiteBalance Health. Designed with Premium Art Skill Philosophy.</p>
+    </footer>
+
+    <!-- App Script -->
+    <script src="app.js?v=3"></script>
+</body>
+</html>
