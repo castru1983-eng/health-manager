@@ -886,9 +886,7 @@ function resetStateForDate() {
             { id: "mock-2", name: "茶葉蛋", kcal: 75, weight: 50, carb: 1.0, protein: 7.0, fat: 5.0 },
             { id: "mock-3", name: "低脂鮮乳", kcal: 120, weight: 240, carb: 12.0, protein: 8.0, fat: 4.0 }
         ];
-        appState.burns = [
-            { id: "mock-burn-1", name: "快走 / 散步", kcal: 114, duration: 30 }
-        ];
+        appState.burns = [];
         appState.water = 1000; // 4 cups filled
     }
 }
