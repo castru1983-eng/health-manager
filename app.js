@@ -708,9 +708,13 @@ function checkUrlBurnSync() {
     const params = new URLSearchParams(window.location.search);
     const burnedParam = params.get("burned");
     if (!burnedParam) return;
-    const burnedVal = Math.round(parseFloat(burnedParam));
-    if (Number.isFinite(burnedVal) && burnedVal > 0) {
+    const cleaned = burnedParam.replace(/,/g, "");
+    const match = cleaned.match(/[\d.]+/);
+    const burnedVal = match ? Math.round(parseFloat(match[0])) : NaN;
+    if (Number.isFinite(burnedVal) && burnedVal >= 0) {
         if (!Array.isArray(appState.burns)) appState.burns = [];
+        // Remove initial sample burn if present so synced Apple Health value matches directly
+        appState.burns = appState.burns.filter(b => b.id !== "mock-burn-1");
         const existingIdx = appState.burns.findIndex(b => b.id === "apple-health-sync");
         const syncEntry = {
             id: "apple-health-sync",
