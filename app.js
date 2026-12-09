@@ -45,6 +45,8 @@ let reminderSettings = {
     intervalMinutes: 0
 };
 let reminderTimerId = null;
+let syncId = "";
+let isPullingFromCloud = false;
 
 // Global App State
 let appState = {
@@ -70,6 +72,7 @@ const CIRCLE_CIRCUMFERENCE = 464.96; // 2 * PI * 74
 
 // --- 2. Initialize App ---
 document.addEventListener("DOMContentLoaded", () => {
+    loadSyncId();
     loadProfileFromStorage();
     loadFoodDatabase();
     loadReminderSettings();
@@ -83,6 +86,9 @@ document.addEventListener("DOMContentLoaded", () => {
     startReminderTimer();
     drawTrendChart();
     registerServiceWorker();
+    if (syncId) {
+        pullFromCloud(false);
+    }
 });
 
 function registerServiceWorker() {
@@ -144,6 +150,66 @@ function setupEventListeners() {
     });
     document.getElementById("next-day").addEventListener("click", () => {
         switchDate(1);
+    });
+
+    // Cloud Sync Modal Controls
+    const syncModal = document.getElementById("sync-modal");
+    const syncIdInput = document.getElementById("sync-id-input");
+
+    const refreshSyncModalUi = () => {
+        syncIdInput.value = syncId;
+        const origin = window.location.origin === "null" ? "https://你的網域" : window.location.origin;
+        const displayId = syncId || "你的同步代碼";
+        document.getElementById("sync-shortcut-api-url").textContent = `${origin}/api/sync?syncId=${displayId}&burned=總和`;
+        document.getElementById("sync-modal-status").textContent = syncId
+            ? `目前已啟用同步代碼：${syncId}`
+            : "尚未設定同步代碼（目前僅儲存於本機）";
+    };
+
+    document.getElementById("btn-open-sync").addEventListener("click", () => {
+        refreshSyncModalUi();
+        syncModal.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-sync").addEventListener("click", () => {
+        syncModal.classList.add("hidden");
+    });
+
+    syncIdInput.addEventListener("input", () => {
+        const previewId = sanitizeSyncIdClient(syncIdInput.value) || "你的同步代碼";
+        const origin = window.location.origin === "null" ? "https://你的網域" : window.location.origin;
+        document.getElementById("sync-shortcut-api-url").textContent = `${origin}/api/sync?syncId=${previewId}&burned=總和`;
+    });
+
+    document.getElementById("btn-save-sync-pull").addEventListener("click", async () => {
+        const cleaned = sanitizeSyncIdClient(syncIdInput.value);
+        if (!cleaned) {
+            triggerToast("請輸入有效的同步代碼（英數字、-、_）");
+            return;
+        }
+        syncId = cleaned;
+        localStorage.setItem("bitebalance_sync_id", syncId);
+        refreshSyncModalUi();
+        await pullFromCloud(true);
+    });
+
+    document.getElementById("btn-push-local-cloud").addEventListener("click", async () => {
+        const cleaned = sanitizeSyncIdClient(syncIdInput.value);
+        if (!cleaned) {
+            triggerToast("請先輸入同步代碼");
+            return;
+        }
+        syncId = cleaned;
+        localStorage.setItem("bitebalance_sync_id", syncId);
+        refreshSyncModalUi();
+        await pushFullLocalToCloud();
+    });
+
+    document.getElementById("btn-disable-sync").addEventListener("click", () => {
+        syncId = "";
+        localStorage.removeItem("bitebalance_sync_id");
+        updateSyncHeaderLabel("idle");
+        refreshSyncModalUi();
+        triggerToast("已停用雲端同步，改為僅存本機");
     });
 
     // Profile / BMR Modal Controls
@@ -594,6 +660,9 @@ function loadProfileFromStorage() {
 function saveProfileToStorage() {
     localStorage.setItem("bitebalance_profile", JSON.stringify(userProfile));
     TARGETS.calories = calculateTargetCalories(userProfile);
+    if (!isPullingFromCloud) {
+        pushToCloud("profile", userProfile);
+    }
 }
 
 function loadReminderSettings() {
@@ -609,6 +678,9 @@ function loadReminderSettings() {
 
 function saveReminderSettings() {
     localStorage.setItem("bitebalance_reminder", JSON.stringify(reminderSettings));
+    if (!isPullingFromCloud) {
+        pushToCloud("reminder", reminderSettings);
+    }
 }
 
 async function requestNotificationPermission() {
@@ -742,6 +814,9 @@ function switchDate(direction) {
 
     loadStateFromStorage();
     updateUI();
+    if (syncId) {
+        pullFromCloud(false);
+    }
 }
 
 function loadStateFromStorage() {
@@ -782,6 +857,9 @@ function loadStateFromStorage() {
 function saveStateToStorage() {
     const storageKey = `bitebalance_log_${appState.currentDate}`;
     localStorage.setItem(storageKey, JSON.stringify(appState));
+    if (!isPullingFromCloud) {
+        pushToCloud("day_log", appState, appState.currentDate);
+    }
 }
 
 function resetStateForDate() {
@@ -1059,6 +1137,140 @@ function loadFoodDatabase() {
 
 function saveFoodDatabase() {
     localStorage.setItem("bitebalance_food_db", JSON.stringify(foodDatabase));
+    if (!isPullingFromCloud) {
+        pushToCloud("food_db", foodDatabase);
+    }
+}
+
+// --- Cloud Sync Helpers (Vercel Serverless + Upstash Redis) ---
+function sanitizeSyncIdClient(raw) {
+    return String(raw || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+}
+
+function loadSyncId() {
+    syncId = sanitizeSyncIdClient(localStorage.getItem("bitebalance_sync_id") || "");
+    updateSyncHeaderLabel(syncId ? "syncing" : "idle");
+}
+
+function updateSyncHeaderLabel(state) {
+    const lbl = document.getElementById("sync-status-label");
+    if (!lbl) return;
+    if (state === "synced") lbl.textContent = "已同步";
+    else if (state === "syncing") lbl.textContent = "同步中...";
+    else if (state === "offline") lbl.textContent = "未連雲端";
+    else lbl.textContent = "雲端同步";
+}
+
+async function pullFromCloud(showToastMsg) {
+    if (!syncId) return;
+    updateSyncHeaderLabel("syncing");
+    try {
+        const res = await fetch(`/api/sync?syncId=${encodeURIComponent(syncId)}&date=${encodeURIComponent(appState.currentDate)}`);
+        const json = await res.json();
+        if (!res.ok || !json.configured) {
+            updateSyncHeaderLabel("offline");
+            if (showToastMsg) {
+                document.getElementById("sync-modal-status").textContent = "尚未在 Vercel 連接 Upstash Redis 資料庫（目前僅存本機）";
+                triggerToast("尚未連接雲端資料庫，請先在 Vercel 綁定 Redis");
+            }
+            return;
+        }
+
+        isPullingFromCloud = true;
+        if (json.profile) {
+            userProfile = { ...DEFAULT_PROFILE, ...json.profile };
+            localStorage.setItem("bitebalance_profile", JSON.stringify(userProfile));
+            TARGETS.calories = calculateTargetCalories(userProfile);
+        }
+        if (Array.isArray(json.foodDatabase)) {
+            foodDatabase = json.foodDatabase;
+            localStorage.setItem("bitebalance_food_db", JSON.stringify(foodDatabase));
+        }
+        if (json.reminderSettings) {
+            reminderSettings = { ...reminderSettings, ...json.reminderSettings };
+            localStorage.setItem("bitebalance_reminder", JSON.stringify(reminderSettings));
+            document.getElementById("burn-goal-input").value = reminderSettings.burnGoal;
+            document.getElementById("reminder-interval").value = String(reminderSettings.intervalMinutes);
+        }
+        if (json.dayLog) {
+            appState = {
+                ...json.dayLog,
+                currentDate: appState.currentDate,
+                meals: json.dayLog.meals || { breakfast: [], lunch: [], dinner: [], snack: [] },
+                burns: Array.isArray(json.dayLog.burns) ? json.dayLog.burns : [],
+                water: json.dayLog.water || 0
+            };
+            localStorage.setItem(`bitebalance_log_${appState.currentDate}`, JSON.stringify(appState));
+        }
+        isPullingFromCloud = false;
+
+        updateExercisePreview();
+        updateUI();
+        updateSyncHeaderLabel("synced");
+        if (showToastMsg) {
+            document.getElementById("sync-modal-status").textContent = `已成功從雲端同步代碼：${syncId}`;
+            triggerToast("已從雲端同步最新資料");
+        }
+    } catch (e) {
+        isPullingFromCloud = false;
+        updateSyncHeaderLabel("offline");
+        if (showToastMsg) {
+            triggerToast("無法連線雲端同步服務");
+        }
+    }
+}
+
+async function pushToCloud(type, data, date) {
+    if (!syncId) return;
+    try {
+        const res = await fetch("/api/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ syncId, type, date, data })
+        });
+        if (res.ok) {
+            updateSyncHeaderLabel("synced");
+        } else {
+            updateSyncHeaderLabel("offline");
+        }
+    } catch (e) {
+        updateSyncHeaderLabel("offline");
+    }
+}
+
+async function pushFullLocalToCloud() {
+    if (!syncId) return;
+    updateSyncHeaderLabel("syncing");
+    try {
+        const res = await fetch("/api/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                syncId,
+                type: "full_push",
+                date: appState.currentDate,
+                data: {
+                    profile: userProfile,
+                    foodDatabase,
+                    reminderSettings,
+                    dayLog: appState
+                }
+            })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.configured) {
+            updateSyncHeaderLabel("offline");
+            document.getElementById("sync-modal-status").textContent = "尚未在 Vercel 連接 Upstash Redis 資料庫";
+            triggerToast("尚未連接雲端資料庫");
+            return;
+        }
+        updateSyncHeaderLabel("synced");
+        document.getElementById("sync-modal-status").textContent = `已將本機資料上傳至雲端代碼：${syncId}`;
+        triggerToast("已將本機資料上傳至雲端");
+    } catch (e) {
+        updateSyncHeaderLabel("offline");
+        triggerToast("上傳雲端失敗");
+    }
 }
 
 function openFoodDbEditor(foodItem) {

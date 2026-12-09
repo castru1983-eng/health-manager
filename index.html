@@ -42,6 +42,10 @@
             </div>
 
             <div class="header-actions">
+                <button class="header-pill-btn" id="btn-open-sync" title="電腦與 iPhone 雲端同步">
+                    <i class="fa-solid fa-cloud"></i>
+                    <span id="sync-status-label">雲端同步</span>
+                </button>
                 <button class="header-pill-btn" id="btn-open-profile" title="設定身體數值與 BMR">
                     <i class="fa-solid fa-user-gear"></i>
                     <span>身體數值</span>
@@ -598,6 +602,40 @@
                             <button type="submit" class="btn btn-primary" id="btn-submit-custom">加入餐點紀錄</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cloud Sync Modal -->
+    <div class="modal-overlay hidden" id="sync-modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fa-solid fa-cloud text-primary"></i> 電腦與 iPhone 雲端同步</h3>
+                <button class="close-btn" id="btn-close-sync">&times;</button>
+            </div>
+            <div class="modal-body iphone-guide-body">
+                <p class="widget-desc" style="margin-bottom: 4px;">在 iPhone 和電腦輸入<strong>同一組同步代碼</strong>，飲食、運動消耗、身體數值與食物庫就會自動雙向同步。</p>
+                <div class="form-group">
+                    <label for="sync-id-input" class="form-label">同步代碼（限英數字、`-`、`_`）</label>
+                    <input type="text" id="sync-id-input" class="form-control" placeholder="例如：my-health-2026" autocomplete="off">
+                </div>
+                <div class="sync-status-box" id="sync-modal-status">尚未設定同步代碼（目前僅儲存於本機）</div>
+                <div class="sync-actions-row">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-save-sync-pull">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> 儲存並從雲端載入
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-push-local-cloud">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> 上傳目前本機資料
+                    </button>
+                    <button type="button" class="btn btn-muted btn-sm" id="btn-disable-sync">
+                        停用同步
+                    </button>
+                </div>
+                <div class="guide-step">
+                    <h4>iPhone 捷徑「背景自動同步」網址（免開網頁）</h4>
+                    <p>在 iPhone 捷徑加入動作「<strong>取得 URL 的內容</strong>」，網址填寫以下內容即可在背景寫入雲端：</p>
+                    <code class="guide-code" id="sync-shortcut-api-url">https://你的網址/api/sync?syncId=你的代碼&amp;burned=總和</code>
                 </div>
             </div>
         </div>

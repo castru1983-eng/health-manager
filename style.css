@@ -1606,6 +1606,25 @@ body.dark-mode .burn-stat-card.highlight {
     cursor: pointer;
 }
 
+.sync-status-box {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-light);
+    color: var(--text-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+body.dark-mode .sync-status-box {
+    background: rgba(16, 185, 129, 0.16);
+}
+
+.sync-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 @media (max-width: 960px) {
     .burn-reminder-bar {
         grid-template-columns: 1fr;
