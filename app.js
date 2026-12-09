@@ -71,14 +71,14 @@ let currentScannedResult = null;
 const CIRCLE_CIRCUMFERENCE = 464.96; // 2 * PI * 74
 
 // --- 2. Initialize App ---
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     loadSyncId();
     loadProfileFromStorage();
     loadFoodDatabase();
     loadReminderSettings();
     initDate();
     loadStateFromStorage();
-    checkUrlBurnSync();
+    const didUrlBurnSync = checkUrlBurnSync();
     setupEventListeners();
     renderWaterCups();
     updateExercisePreview();
@@ -87,6 +87,9 @@ document.addEventListener("DOMContentLoaded", () => {
     drawTrendChart();
     registerServiceWorker();
     if (syncId) {
+        if (didUrlBurnSync) {
+            await pushToCloud("day_log", appState, appState.currentDate);
+        }
         pullFromCloud(false);
     }
 });
@@ -779,7 +782,7 @@ function updateExercisePreview() {
 function checkUrlBurnSync() {
     const params = new URLSearchParams(window.location.search);
     const burnedParam = params.get("burned");
-    if (!burnedParam) return;
+    if (!burnedParam) return false;
     const cleaned = burnedParam.replace(/,/g, "");
     const match = cleaned.match(/[\d.]+/);
     const burnedVal = match ? Math.round(parseFloat(match[0])) : NaN;
@@ -799,12 +802,15 @@ function checkUrlBurnSync() {
         } else {
             appState.burns.unshift(syncEntry);
         }
-        saveStateToStorage();
+        const storageKey = `bitebalance_log_${appState.currentDate}`;
+        localStorage.setItem(storageKey, JSON.stringify(appState));
         setTimeout(() => triggerToast(`已同步 Apple 健康消耗：${burnedVal} kcal`), 300);
         if (window.history && window.history.replaceState) {
             window.history.replaceState({}, document.title, window.location.pathname);
         }
+        return true;
     }
+    return false;
 }
 
 function switchDate(direction) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "bitebalance-v9";
+const CACHE_NAME = "bitebalance-v10";
 const ASSETS = [
   "./",
   "./index.html",
