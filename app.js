@@ -92,6 +92,30 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         pullFromCloud(false);
     }
+
+    // Auto-check date rollover and pull latest cloud data when returning to the app/tab
+    let lastAutoSyncAt = 0;
+    const handleAppResume = () => {
+        if (document.visibilityState && document.visibilityState !== "visible") return;
+        const todayKey = formatDateKey(new Date());
+        const now = Date.now();
+        if (appState.currentDate !== todayKey) {
+            // If user left the tab open overnight, roll forward to today if they were on yesterday
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            if (appState.currentDate === formatDateKey(yesterday)) {
+                initDate();
+                loadStateFromStorage();
+                updateUI();
+            }
+        }
+        if (syncId && now - lastAutoSyncAt > 15000) {
+            lastAutoSyncAt = now;
+            pullFromCloud(false);
+        }
+    };
+    document.addEventListener("visibilitychange", handleAppResume);
+    window.addEventListener("focus", handleAppResume);
 });
 
 function registerServiceWorker() {
@@ -230,6 +254,13 @@ function setupEventListeners() {
 
     document.getElementById("btn-open-profile").addEventListener("click", openProfileModal);
     document.getElementById("btn-edit-bmr-inline").addEventListener("click", openProfileModal);
+    document.getElementById("btn-refresh-cloud").addEventListener("click", async () => {
+        if (!syncId) {
+            triggerToast("請先點擊上方「雲端同步」設定同步代碼");
+            return;
+        }
+        await pullFromCloud(true);
+    });
     document.getElementById("btn-close-profile").addEventListener("click", closeProfileModal);
     document.getElementById("btn-cancel-profile").addEventListener("click", closeProfileModal);
 
